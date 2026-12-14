@@ -28,7 +28,7 @@ jobs:
 
       - name: Build debug APK
         run: |
-          unzip -q -o signal-app.zip -d src
+          unzip -q -o signal-app-test.zip -d src
           cd src
           gradle assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../signal-sender-test.apk
@@ -39,4 +39,4 @@ jobs:
         run: |
           gh release create "test-${GITHUB_RUN_NUMBER}" signal-sender-test.apk \
             --title "Test APK ${GITHUB_RUN_NUMBER}" \
-            --notes "Unsigned-by-project test build; Android debug signing is applied automatically."
+            --notes "Android debug-signed test build."
