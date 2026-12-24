@@ -23,3 +23,26 @@ Target website supplied by project owner: https://hivaex.ir/
 ## Initial status
 Adapter status: BLOCKED pending authenticated chart URL and representative screenshot.
 No HivaEx credentials, cookies, account data, or session tokens should be sent to the project team or committed to GitHub.
+
+
+## Owner-provided chart screenshot — 2026-12-24
+The project owner supplied a mobile-browser screenshot of the authenticated chart page.
+
+Observed directly in the screenshot:
+- Page path: `/ounce/` (browser address shows `hivaex.ir/ounce/`).
+- Chart title: `انس (XAU)` (gold ounce / XAU label).
+- Selected timeframe: `1m`.
+- Chart style: candlesticks, with the price scale on the right.
+- Visible quote at capture time: `3,649.26`.
+- Visible chart high/low markers: `3,649.26` and `3,636.14`.
+- A separate horizontal green level is marked at `3,632.98`.
+- The screenshot shows a live-candle countdown near the quote, but it does not establish a stable feed/API.
+
+Interpretation and constraints:
+- This confirms a user-visible gold-ounce chart and gives the first adapter calibration sample.
+- It does **not** establish quote currency, unit precision, contract multiplier, whether the quote is globally equivalent to spot XAUUSD, or whether OHLC data is programmatically accessible.
+- Treat `HIVAEX:OUNCE:XAU` as a provisional platform-native instrument identifier. Do not normalize to `XAUUSD` until instrument specifications are verified.
+- A single screenshot is insufficient to validate OCR/candle extraction or generate a tradable signal. Capture additional screenshots at different timeframes and chart positions, and compare extracted candles/prices against the visible UI.
+
+## Updated status
+Chart discovery is no longer blocked on the first screenshot. The next gate is to inspect the chart's timeframe/instrument menus and determine whether the owner's browser exposes permitted OHLC data; otherwise implement screenshot-based extraction with confidence checks.
