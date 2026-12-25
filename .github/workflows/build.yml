@@ -35,9 +35,22 @@ jobs:
           mkdir -p extracted
           unzip -q -o signal-app-v2.0.0.zip -d extracted
 
-          PROJECT_ROOT="$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs -r dirname)"
-          if [ -z "$PROJECT_ROOT" ]; then
-            PROJECT_ROOT="$(find extracted -type f \( -name gradlew -o -name build.gradle -o -name build.gradle.kts \) -print -quit | xargs -r dirname)"
+          PROJECT_FILE="$(find extracted -type f -name settings.gradle -print -quit)"
+          if [ -z "$PROJECT_FILE" ]; then
+            PROJECT_FILE="$(find extracted -type f -name settings.gradle.kts -print -quit)"
+          fi
+          if [ -z "$PROJECT_FILE" ]; then
+            PROJECT_FILE="$(find extracted -type f -name gradlew -print -quit)"
+          fi
+          if [ -z "$PROJECT_FILE" ]; then
+            PROJECT_FILE="$(find extracted -type f -name build.gradle -print -quit)"
+          fi
+          if [ -z "$PROJECT_FILE" ]; then
+            PROJECT_FILE="$(find extracted -type f -name build.gradle.kts -print -quit)"
+          fi
+          PROJECT_ROOT=""
+          if [ -n "$PROJECT_FILE" ]; then
+            PROJECT_ROOT="$(dirname "$PROJECT_FILE")"
           fi
           if [ -z "$PROJECT_ROOT" ]; then
             echo "Could not locate an Android/Gradle project in the uploaded ZIP."
