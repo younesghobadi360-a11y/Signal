@@ -6,6 +6,7 @@ on:
       - feature/signal-2.0-ui
     paths:
       - 'Signal-2.1-source.zip'
+      - 'patches/signal21-fixes.patch.gz.b64'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -30,7 +31,7 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Signal 2.1 source and build debug APK
+      - name: Extract, patch Signal 2.1 source and build debug APK
         shell: bash
         run: |
           set -euo pipefail
@@ -38,6 +39,13 @@ jobs:
           test -f "$SOURCE_ARCHIVE"
           mkdir -p extracted
           unzip -q -o "$SOURCE_ARCHIVE" -d extracted
+
+          # Apply reviewed source fixes stored as a compressed unified diff.
+          if [ -f "patches/signal21-fixes.patch.gz.b64" ]; then
+            base64 -d patches/signal21-fixes.patch.gz.b64 | gzip -d > "$RUNNER_TEMP/signal21-fixes.patch"
+            (cd extracted && patch --batch -p1 < "$RUNNER_TEMP/signal21-fixes.patch")
+          fi
+
           echo "Archive contents (first 200 files):"
           find extracted -maxdepth 5 -type f | head -200
 
@@ -94,5 +102,5 @@ jobs:
         run: |
           gh release create "v2.1.0-test-${GITHUB_RUN_NUMBER}" output/Signal-v2.1-debug.apk output/SHA256SUMS.txt \
             --title "Signal 2.1 Test APK ${GITHUB_RUN_NUMBER}" \
-            --notes "Built from Signal-2.1-source.zip on feature/signal-2.0-ui. Debug-signed test build; not a production release." \
+            --notes "Built from Signal-2.1-source.zip plus reviewed fixes on feature/signal-2.0-ui. Debug-signed test build; not a production release." \
             --prerelease
