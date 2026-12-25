@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - feature/signal-2.0-ui
+    paths:
+      - 'Signal-2.1-source.zip'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 permissions:
@@ -27,13 +30,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project and build debug APK
+      - name: Extract Signal 2.1 source and build debug APK
         shell: bash
         run: |
           set -euo pipefail
-          test -f signal-app-v2.0.0.zip
+          SOURCE_ARCHIVE="Signal-2.1-source.zip"
+          test -f "$SOURCE_ARCHIVE"
           mkdir -p extracted
-          unzip -q -o signal-app-v2.0.0.zip -d extracted
+          unzip -q -o "$SOURCE_ARCHIVE" -d extracted
+          echo "Archive contents (first 200 files):"
+          find extracted -maxdepth 5 -type f | head -200
 
           PROJECT_FILE="$(find extracted -type f -name settings.gradle -print -quit)"
           if [ -z "$PROJECT_FILE" ]; then
@@ -48,17 +54,12 @@ jobs:
           if [ -z "$PROJECT_FILE" ]; then
             PROJECT_FILE="$(find extracted -type f -name build.gradle.kts -print -quit)"
           fi
-          PROJECT_ROOT=""
-          if [ -n "$PROJECT_FILE" ]; then
-            PROJECT_ROOT="$(dirname "$PROJECT_FILE")"
-          fi
-          if [ -z "$PROJECT_ROOT" ]; then
-            echo "Could not locate an Android/Gradle project in the uploaded ZIP."
-            echo "Archive contents:"
-            find extracted -maxdepth 4 -type f | head -200
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "Could not locate an Android/Gradle project in Signal-2.1-source.zip."
             exit 1
           fi
 
+          PROJECT_ROOT="$(dirname "$PROJECT_FILE")"
           echo "Building project at: $PROJECT_ROOT"
           cd "$PROJECT_ROOT"
           if [ -f ./gradlew ]; then
@@ -74,21 +75,24 @@ jobs:
             exit 1
           fi
           mkdir -p "$GITHUB_WORKSPACE/output"
-          cp "$APK_PATH" "$GITHUB_WORKSPACE/output/Signal-v2.0-debug.apk"
+          cp "$APK_PATH" "$GITHUB_WORKSPACE/output/Signal-v2.1-debug.apk"
+          sha256sum "$GITHUB_WORKSPACE/output/Signal-v2.1-debug.apk" | tee "$GITHUB_WORKSPACE/output/SHA256SUMS.txt"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Signal-v2.0-debug-apk
-          path: output/Signal-v2.0-debug.apk
+          name: Signal-v2.1-debug-apk
+          path: |
+            output/Signal-v2.1-debug.apk
+            output/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish test prerelease
+      - name: Publish Signal 2.1 test prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v2.0.0-test-${GITHUB_RUN_NUMBER}" output/Signal-v2.0-debug.apk \
-            --title "Signal 2.0 Test APK ${GITHUB_RUN_NUMBER}" \
-            --notes "Automatically built Android debug APK from branch feature/signal-2.0-ui. This is a test build, not a production-signed release." \
+          gh release create "v2.1.0-test-${GITHUB_RUN_NUMBER}" output/Signal-v2.1-debug.apk output/SHA256SUMS.txt \
+            --title "Signal 2.1 Test APK ${GITHUB_RUN_NUMBER}" \
+            --notes "Built from Signal-2.1-source.zip on feature/signal-2.0-ui. Debug-signed test build; not a production release." \
             --prerelease
