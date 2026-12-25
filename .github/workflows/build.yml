@@ -35,9 +35,9 @@ jobs:
           mkdir -p extracted
           unzip -q -o signal-app-v2.0.0.zip -d extracted
 
-          PROJECT_ROOT="$(find extracted -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print -quit | xargs -r dirname)"
+          PROJECT_ROOT="$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs -r dirname)"
           if [ -z "$PROJECT_ROOT" ]; then
-            PROJECT_ROOT="$(find extracted -type f \\( -name gradlew -o -name build.gradle -o -name build.gradle.kts \\) -print -quit | xargs -r dirname)"
+            PROJECT_ROOT="$(find extracted -type f \( -name gradlew -o -name build.gradle -o -name build.gradle.kts \) -print -quit | xargs -r dirname)"
           fi
           if [ -z "$PROJECT_ROOT" ]; then
             echo "Could not locate an Android/Gradle project in the uploaded ZIP."
@@ -75,7 +75,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v2.0.0-test-${GITHUB_RUN_NUMBER}" output/Signal-v2.0-debug.apk \\
-            --title "Signal 2.0 Test APK ${GITHUB_RUN_NUMBER}" \\
-            --notes "Automatically built Android debug APK from branch feature/signal-2.0-ui. This is a test build, not a production-signed release." \\
+          gh release create "v2.0.0-test-${GITHUB_RUN_NUMBER}" output/Signal-v2.0-debug.apk \
+            --title "Signal 2.0 Test APK ${GITHUB_RUN_NUMBER}" \
+            --notes "Automatically built Android debug APK from branch feature/signal-2.0-ui. This is a test build, not a production-signed release." \
             --prerelease
