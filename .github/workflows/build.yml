@@ -1,8 +1,9 @@
-name: Build test APK
+name: Build Signal Android APK
 
 on:
   push:
-    branches: [main]
+    branches:
+      - feature/signal-2.0-ui
   workflow_dispatch:
 
 permissions:
@@ -15,7 +16,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,17 +27,55 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
+      - name: Extract project and build debug APK
+        shell: bash
         run: |
-          unzip -q -o signal-app-test.zip -d src
-          cd src
-          gradle assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../signal-sender-test.apk
+          set -euo pipefail
+          test -f signal-app-v2.0.0.zip
+          mkdir -p extracted
+          unzip -q -o signal-app-v2.0.0.zip -d extracted
 
-      - name: Publish test APK
+          PROJECT_ROOT="$(find extracted -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print -quit | xargs -r dirname)"
+          if [ -z "$PROJECT_ROOT" ]; then
+            PROJECT_ROOT="$(find extracted -type f \\( -name gradlew -o -name build.gradle -o -name build.gradle.kts \\) -print -quit | xargs -r dirname)"
+          fi
+          if [ -z "$PROJECT_ROOT" ]; then
+            echo "Could not locate an Android/Gradle project in the uploaded ZIP."
+            echo "Archive contents:"
+            find extracted -maxdepth 4 -type f | head -200
+            exit 1
+          fi
+
+          echo "Building project at: $PROJECT_ROOT"
+          cd "$PROJECT_ROOT"
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          else
+            gradle assembleDebug --no-daemon --stacktrace
+          fi
+
+          APK_PATH="$(find . -type f -path '*/build/outputs/apk/*/*.apk' -print -quit)"
+          if [ -z "$APK_PATH" ]; then
+            echo "Gradle completed but no APK was found."
+            exit 1
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/output"
+          cp "$APK_PATH" "$GITHUB_WORKSPACE/output/Signal-v2.0-debug.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Signal-v2.0-debug-apk
+          path: output/Signal-v2.0-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish test prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "test-${GITHUB_RUN_NUMBER}" signal-sender-test.apk \
-            --title "Test APK ${GITHUB_RUN_NUMBER}" \
-            --notes "Android debug-signed test build."
+          gh release create "v2.0.0-test-${GITHUB_RUN_NUMBER}" output/Signal-v2.0-debug.apk \\
+            --title "Signal 2.0 Test APK ${GITHUB_RUN_NUMBER}" \\
+            --notes "Automatically built Android debug APK from branch feature/signal-2.0-ui. This is a test build, not a production-signed release." \\
+            --prerelease
